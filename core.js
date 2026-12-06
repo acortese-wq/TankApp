@@ -138,3 +138,63 @@ export function friendlyError(message, { pattern = 'deine Web-Adresse' } = {}) {
     return 'Keine Verbindung zu Google Maps. Bitte Internetverbindung prüfen.';
   return `Google Maps meldet: ${m}`;
 }
+
+// ---- TV-Dashboard (Samsung Frame) ---------------------------------------------
+// Kennzahlen eines Kraftstoffs: günstigste, Durchschnitt, Spanne, Rangliste nach Preis.
+export function summarizeFuel(stations, top = 5) {
+  if (!stations.length) return null;
+  const ranked = sortStations(stations, 'price');
+  const prices = ranked.map((s) => s.price);
+  const avg = prices.reduce((a, b) => a + b, 0) / prices.length;
+  return {
+    count: ranked.length,
+    best: ranked[0],
+    avg: Math.round(avg * 1000) / 1000,
+    min: prices[0],
+    max: prices[prices.length - 1],
+    ranked: ranked.slice(0, top),
+  };
+}
+
+// "46.8508, 9.5320" → { lat, lng } (sonst null). Erspart die Adresssuche.
+export function parseCoords(text) {
+  const m = String(text || '').trim().match(/^(-?\d{1,2}(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:[.,]\d+)?)$/);
+  if (!m) return null;
+  const lat = Number(m[1].replace(',', '.'));
+  const lng = Number(m[2].replace(',', '.'));
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng };
+}
+
+// Ruhezeit (z. B. 23–5 Uhr): keine Abfragen, spart Google-Kontingent.
+export function isQuietHour(date, from = 23, to = 5) {
+  const h = date.getHours();
+  return from > to ? h >= from || h < to : h >= from && h < to;
+}
+
+// Wartezeit bis zur nächsten Aktualisierung; fällt sie in die Ruhezeit, dann an deren Ende.
+export function nextRefreshDelay(now, intervalMin, quiet = null) {
+  let next = new Date(now.getTime() + intervalMin * 60000);
+  if (quiet && isQuietHour(next, quiet.from, quiet.to)) {
+    next = new Date(next);
+    if (next.getHours() >= quiet.to && quiet.from > quiet.to) next.setDate(next.getDate() + 1);
+    next.setHours(quiet.to, 0, 30, 0);
+  }
+  return Math.max(1000, next.getTime() - now.getTime());
+}
+
+// Preisverlauf: ein Eintrag { t, b95, b98, diesel } (je günstigster Preis) pro Aktualisierung.
+// Einträge näher als `minGapMs` werden ersetzt, ältere als `maxAgeMs` verworfen.
+export function pushHistory(history, entry, { minGapMs = 20 * 60000, maxAgeMs = 14 * 86400000 } = {}) {
+  const list = (Array.isArray(history) ? history : []).filter((h) => h && entry.t - h.t < maxAgeMs && h.t <= entry.t);
+  if (list.length && entry.t - list[list.length - 1].t < minGapMs) list.pop();
+  list.push(entry);
+  return list;
+}
+
+// Veränderung in Rappen über das Zeitfenster (erster vs. letzter Wert), null bei zu wenig Daten.
+export function trendRappen(history, fuel, now, windowMs = 7 * 86400000) {
+  const pts = (history || []).filter((h) => typeof h[fuel] === 'number' && now - h.t <= windowMs);
+  if (pts.length < 2) return null;
+  return Math.round((pts[pts.length - 1][fuel] - pts[0][fuel]) * 100);
+}

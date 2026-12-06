@@ -31,6 +31,34 @@ Grenzen:
 
 Unter ⚙ gibt es ausserdem **Demo-Daten** zum Ausprobieren ohne Key (auch via `?demo`).
 
+## TV-Dashboard (Samsung Frame)
+
+`https://acortese-wq.github.io/TankApp/tv.html`
+
+Ein Bildschirm für die Wand: alle drei Sorten nebeneinander, gross genug für 3–4 m Abstand.
+
+- **Fester Ort** statt GPS (der TV hat keinen Standort): Ort/Adresse eingeben (Google sucht die Koordinaten) oder direkt Koordinaten wie `46.85, 9.53`
+- Je Sorte: **günstigster Preis** mit Tankstelle, Adresse, Entfernung und Alter der Preisangabe, dazu Durchschnitt, Preisspanne, Anzahl geöffneter Tankstellen und die nächsten drei Angebote mit Abstand in Rappen
+- **Preisverlauf 7 Tage** (günstigster Preis) – wird auf dem TV selbst gesammelt, solange das Dashboard läuft
+- **Automatische Aktualisierung** alle 30/60/120/240 Minuten, optional **Nachtpause 23–5 Uhr**; nur **eine** Google-Abfrage pro Aktualisierung (alle Sorten auf einmal). Ist im Umkreis gar nichts zu finden, wird automatisch erweitert
+- Zeigt nach einem Neustart sofort den letzten Stand; bei Fehlern bleibt der letzte Stand (abgedunkelt) mit Hinweis stehen
+- Quer- und Hochformat, Bedienung mit der Fernbedienung (Zurück-Taste schliesst die Einstellungen)
+
+Einrichten am Samsung Frame:
+
+1. TV-Browser öffnen (Apps › **Internet**) und die Adresse oben aufrufen.
+2. Unter **Einstellungen** Ort, Umkreis, Intervall und den Google-Key eintragen → Speichern. Tipp: Mit der **SmartThings-App** lässt sich die Handy-Tastatur zum Tippen verwenden. Alternativ alles per Link: `tv.html#key=AIza…&ort=Chur&radius=10&interval=60` (oder `&lat=46.85&lng=9.53` statt `ort`).
+3. Seite als Lesezeichen speichern.
+4. Damit der TV nicht abschaltet: Einstellungen › Allgemein › **Eco-Lösung** › *Auto-Aus* ausschalten bzw. verlängern; ggf. Bildschirmschoner (*Autom. Schutzzeit*) anpassen.
+
+Hinweise:
+
+- Der Key ist derselbe wie für die iPhone-App (gleiche Referrer-Beschränkung `…/TankApp/*`).
+- **Kosten:** Jede Aktualisierung ist eine Places-Abfrage der höheren Preisstufe (`fuelOptions`). 60 Minuten mit Nachtpause ≈ 18 Abfragen/Tag ≈ 550/Monat, plus die Abfragen der iPhone-App. Gratiskontingent und Budget-Limit in der Google Cloud Console prüfen.
+- Benötigt einen aktuellen TV-Browser (Chromium-basiert, Samsung ab Modelljahr ca. 2021). Ältere Browser zeigen einen Hinweis.
+- Im **Art-Modus** läuft der Browser nicht; das Dashboard ist für den TV-Betrieb gedacht. Nach dem Einschalten wird eine verpasste Aktualisierung nachgeholt.
+- Demo ohne Key: `tv.html?demo`
+
 ## Lokal starten
 
 ```sh
@@ -62,7 +90,8 @@ Einmalig im Repository: **Settings → Pages → Source: GitHub Actions**.
 
 | Datei | Inhalt |
 |---|---|
-| `core.js` | reine Logik: Distanz, Normalisierung der Places-Antwort, Filter, Sortierung, Maps-Link |
-| `providers.js` | Google-Places-Abfrage, Demo-Daten, Cache der Rohdaten |
+| `core.js` | reine Logik: Distanz, Normalisierung der Places-Antwort, Filter, Sortierung, Maps-Link, Kennzahlen/Verlauf fürs TV |
+| `providers.js` | Google-Places-Abfrage, Ortssuche (Text Search), Demo-Daten, Cache der Rohdaten |
 | `app.js` | UI, Standort, Radius-Erweiterung, Einstellungen |
+| `tv.html`, `tv.css`, `tv.js` | TV-Dashboard (Samsung Frame): fester Ort, alle Sorten, Auto-Aktualisierung, Verlauf |
 | `sw.js`, `manifest.webmanifest`, `icons/` | PWA-Hülle (nur die App-Dateien werden gecacht, Preise nie) |

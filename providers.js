@@ -127,3 +127,25 @@ export async function fetchAll({ origin, radiusKm, fuel, settings, signal, cache
   });
   return { stations, errors, activeCount: active.length };
 }
+
+// ---- TV-Dashboard -------------------------------------------------------------------
+// Rohdaten einmal holen (enthalten alle Kraftstoffe), Normalisierung je Kraftstoff im Aufrufer.
+export function rawSource(settings) {
+  return PROVIDERS.find((p) => p.enabled(settings)) || null;
+}
+
+// Ort/Adresse → Koordinaten über Places Text Search (gleicher Key, gleiche API).
+export async function geocode(query, settings, signal) {
+  const json = await postJson('https://places.googleapis.com/v1/places:searchText', {
+    signal,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Goog-Api-Key': settings.googleKey.trim(),
+      'X-Goog-FieldMask': 'places.location,places.formattedAddress,places.shortFormattedAddress',
+    },
+    body: { textQuery: query, languageCode: 'de', regionCode: 'CH', pageSize: 1 },
+  });
+  const p = json?.places?.[0];
+  if (!p?.location) throw new Error(`Ort «${query}» nicht gefunden`);
+  return { lat: p.location.latitude, lng: p.location.longitude, label: p.shortFormattedAddress || p.formattedAddress || query };
+}

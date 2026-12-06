@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   cheapest, formatAge, formatDelta, formatDistance, formatPrice, friendlyError, haversineKm, mapsUrl, moneyToNumber,
   normalizeGooglePlaces, selectStations, sortStations,
+  summarizeFuel, parseCoords, isQuietHour, nextRefreshDelay, pushHistory, trendRappen,
 } from '../core.js';
 
 const origin = { lat: 47.3769, lng: 8.5417 }; // Zürich
@@ -113,4 +114,54 @@ test('friendlyError: übersetzt typische Fehler', () => {
   assert.match(friendlyError('HTTP 429: Quota exceeded'), /Kontingent/);
   assert.match(friendlyError('Load failed'), /Keine Verbindung/);
   assert.match(friendlyError('HTTP 500: kaputt'), /Google Maps meldet: HTTP 500/);
+});
+
+test('TV: summarizeFuel – Bestpreis, Durchschnitt, Rangliste', () => {
+  const l = [mk('a', 3, 1.8), mk('b', 1, 1.7), mk('c', 2, 1.9)];
+  const s = summarizeFuel(l, 2);
+  assert.equal(s.best.id, 'b');
+  assert.equal(s.avg, 1.8);
+  assert.equal(s.min, 1.7);
+  assert.equal(s.max, 1.9);
+  assert.equal(s.count, 3);
+  assert.deepEqual(s.ranked.map((x) => x.id), ['b', 'a']);
+  assert.equal(summarizeFuel([]), null);
+});
+
+test('TV: parseCoords', () => {
+  assert.deepEqual(parseCoords('46.8508, 9.5320'), { lat: 46.8508, lng: 9.532 });
+  assert.deepEqual(parseCoords('46,85 9,53'), { lat: 46.85, lng: 9.53 });
+  assert.deepEqual(parseCoords('46.85;9.53'), { lat: 46.85, lng: 9.53 });
+  assert.equal(parseCoords('Chur'), null);
+  assert.equal(parseCoords('99, 9'), null);
+});
+
+test('TV: Ruhezeit und nächste Aktualisierung', () => {
+  const at = (h, m = 0) => new Date(2026, 11, 6, h, m);
+  assert.equal(isQuietHour(at(23, 30)), true);
+  assert.equal(isQuietHour(at(4, 59)), true);
+  assert.equal(isQuietHour(at(5)), false);
+  assert.equal(isQuietHour(at(14), 12, 13), false);
+  const q = { from: 23, to: 5 };
+  assert.equal(nextRefreshDelay(at(10), 60, q), 3600000);
+  assert.equal(nextRefreshDelay(at(10), 60, null), 3600000);
+  // 22:30 + 60 Min. = 23:30 → Ende der Ruhezeit am nächsten Morgen 05:00:30
+  assert.equal(nextRefreshDelay(at(22, 30), 60, q), (6.5 * 60 + 0.5) * 60000);
+  // 01:00 + 60 Min. = 02:00 → gleicher Morgen 05:00:30
+  assert.equal(nextRefreshDelay(at(1), 60, q), (4 * 60 + 0.5) * 60000);
+});
+
+test('TV: Preisverlauf und Trend', () => {
+  const d = 86400000;
+  let h = pushHistory([], { t: 0, b95: 1.8 });
+  h = pushHistory(h, { t: 5 * 60000, b95: 1.81 }); // zu kurz danach: ersetzt
+  assert.equal(h.length, 1);
+  assert.equal(h[0].b95, 1.81);
+  h = pushHistory(h, { t: d, b95: 1.77 });
+  h = pushHistory(h, { t: 2 * d, b95: 1.75 });
+  assert.equal(h.length, 3);
+  assert.equal(trendRappen(h, 'b95', 2 * d), -6);
+  assert.equal(trendRappen(h, 'diesel', 2 * d), null);
+  h = pushHistory(h, { t: 20 * d, b95: 1.7 }); // alte Einträge fallen weg
+  assert.equal(h.length, 1);
 });

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spritfinder TV</title>
+  <meta name="description" content="Spritpreis-Dashboard für Samsung Frame und andere Fernseher.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="tv.css">
+</head>
+<body>
+  <div class="frame" id="frame">
+    <header class="top">
+      <div class="title">
+        <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h14M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3M8 8h4"/></svg>
+        <div>
+          <h1>Spritpreise</h1>
+          <p id="place" class="sub"></p>
+        </div>
+      </div>
+      <div class="clock">
+        <div id="time" class="time"></div>
+        <div id="date" class="sub"></div>
+      </div>
+    </header>
+
+    <div id="banner" class="banner" role="status" hidden></div>
+
+    <main id="board" class="board" aria-live="polite">
+      <section class="fuel" data-fuel="b95"></section>
+      <section class="fuel" data-fuel="b98"></section>
+      <section class="fuel" data-fuel="diesel"></section>
+    </main>
+
+    <footer class="bottom">
+      <span id="status" class="sub"></span>
+      <span class="actions">
+        <button type="button" id="btn-refresh" class="tv-btn">Aktualisieren</button>
+        <button type="button" id="btn-settings" class="tv-btn">Einstellungen</button>
+      </span>
+    </footer>
+  </div>
+
+  <div id="settings" class="overlay" hidden>
+    <form id="settings-form" class="panel" autocomplete="off">
+      <h2>Einstellungen</h2>
+      <label class="field">
+        <span>Ort oder Adresse <small>(oder Koordinaten «46.85, 9.53»)</small></span>
+        <input id="set-place" type="text" placeholder="z. B. Chur, Bahnhofstrasse" spellcheck="false">
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>Umkreis</span>
+          <select id="set-radius">
+            <option value="5">5 km</option>
+            <option value="10">10 km</option>
+            <option value="25">25 km</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Aktualisieren alle</span>
+          <select id="set-interval">
+            <option value="30">30 Minuten</option>
+            <option value="60">60 Minuten</option>
+            <option value="120">2 Stunden</option>
+            <option value="240">4 Stunden</option>
+          </select>
+        </label>
+      </div>
+      <label class="check"><input id="set-quiet" type="checkbox"> Nachtpause 23–5 Uhr (keine Abfragen)</label>
+      <label class="field">
+        <span>Google-Maps-API-Key</span>
+        <input id="set-key" type="password" placeholder="AIza…" spellcheck="false" autocapitalize="off">
+      </label>
+      <label class="check"><input id="set-demo" type="checkbox"> Demo-Daten (ohne Key)</label>
+      <p id="set-error" class="error" hidden></p>
+      <div class="panel-actions">
+        <button type="button" id="set-cancel" class="tv-btn">Abbrechen</button>
+        <button type="submit" id="set-save" class="tv-btn primary">Speichern</button>
+      </div>
+      <p class="hint">Tipp: Den Key einfacher per Link übertragen – <code id="hint-url"></code></p>
+    </form>
+  </div>
+
+  <!-- Hinweis für zu alte TV-Browser (ES-Module/moderne Syntax nicht unterstützt) -->
+  <div id="legacy" class="overlay" hidden>
+    <div class="panel"><h2>Browser zu alt</h2><p>Dieser TV-Browser unterstützt die App nicht. Bitte den Browser aktualisieren (Samsung: Apps › Internet) oder ein neueres Gerät verwenden.</p></div>
+  </div>
+  <script>
+    setTimeout(function () { if (!window.__tvReady) document.getElementById('legacy').hidden = false; }, 5000);
+  </script>
+  <script type="module" src="tv.js"></script>
+</body>
+</html>
